@@ -1,0 +1,781 @@
+﻿<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Symulator Windows 12 - Rozbudowany</title>
+<style>
+  /* Reset */
+  * {
+    box-sizing: border-box;
+  }
+  body, html {
+    margin: 0; padding: 0;
+    height: 100%;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* Tapeta - różne opcje */
+  #desktop {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 40px;
+    padding: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    background-size: cover;
+    background-position: center center;
+  }
+
+  /* Ikony na pulpicie */
+  .icon {
+    width: 70px;
+    display: inline-block;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    padding: 0;
+    margin: 0;
+    line-height: 1;
+    position: absolute; /* żeby można było przeciągać */
+  }
+  .icon img {
+    display: block;
+    margin: 0 auto 5px;
+    width: 48px;
+    height: 48px;
+  }
+  .icon div {
+    margin: 0;
+    padding: 0;
+    font-size: 14px;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: white;
+    text-shadow: 0 0 3px black;
+  }
+
+  /* Pasek zadań */
+  #taskbar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 40px;
+    background: rgba(0,0,0,0.75);
+    display: flex;
+    align-items: center;
+    padding: 0 5px;
+    color: white;
+  }
+  #startBtn {
+    background: #0078D7;
+    border: none;
+    padding: 5px 15px;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 3px;
+    transition: background 0.3s;
+    user-select: none;
+  }
+  #startBtn:hover {
+    background: #005A9E;
+  }
+
+  #taskbar-windows {
+    flex-grow: 1;
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    padding-left: 10px;
+  }
+  .taskbar-window-btn {
+    background: #222;
+    border-radius: 3px;
+    padding: 5px 10px;
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid transparent;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .taskbar-window-btn.active {
+    background: #0078D7;
+    border-color: white;
+  }
+  .taskbar-window-btn:hover {
+    background: #005A9E;
+  }
+  .taskbar-window-btn img {
+    width: 16px;
+    height: 16px;
+  }
+
+  #taskbar-clock {
+    min-width: 60px;
+    text-align: center;
+    font-size: 14px;
+    user-select: none;
+  }
+
+  /* Menu start */
+  #startMenu {
+    position: fixed;
+    bottom: 40px;
+    left: 5px;
+    width: 300px;
+    max-height: 400px;
+    background: rgba(30,30,30,0.95);
+    border-radius: 5px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.7);
+    display: none;
+    flex-direction: column;
+    padding: 10px;
+    user-select: none;
+    overflow-y: auto;
+    color: white;
+  }
+  #startMenu.show {
+    display: flex;
+  }
+  #startMenu input[type="search"] {
+    padding: 8px;
+    font-size: 16px;
+    margin-bottom: 10px;
+    border-radius: 4px;
+    border: none;
+    outline: none;
+  }
+  #startMenu .app-list button {
+    background: transparent;
+    border: none;
+    color: white;
+    padding: 8px 12px;
+    text-align: left;
+    width: 100%;
+    cursor: pointer;
+    font-size: 16px;
+    border-radius: 4px;
+    transition: background 0.2s;
+  }
+  #startMenu .app-list button:hover {
+    background: #0078D7;
+  }
+
+  /* Okna */
+  .window {
+    position: fixed;
+    background: #222;
+    border: 2px solid #0078D7;
+    border-radius: 6px;
+    width: 400px;
+    height: 300px;
+    top: 100px;
+    left: 100px;
+    box-shadow: 0 0 20px #0078D7;
+    display: flex;
+    flex-direction: column;
+    user-select: text;
+    z-index: 10;
+  }
+  .window-header {
+    background: #0078D7;
+    color: white;
+    padding: 5px 10px;
+    cursor: move;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+  }
+  .window-title {
+    font-weight: bold;
+    user-select: none;
+  }
+  .window-buttons button {
+    background: transparent;
+    border: none;
+    color: white;
+    font-weight: bold;
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
+    text-align: center;
+    cursor: pointer;
+    margin-left: 4px;
+    border-radius: 3px;
+    user-select: none;
+  }
+  .window-buttons button:hover {
+    background: rgba(255,255,255,0.3);
+  }
+  .window-content {
+    flex: 1;
+    padding: 15px;
+    overflow: auto;
+    background: #111;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+    color: white;
+    font-size: 14px;
+  }
+  .window.minimized {
+    display: none;
+  }
+  .window.maximized {
+    width: 100vw !important;
+    height: calc(100vh - 40px) !important;
+    top: 0 !important;
+    left: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* Powiadomienia */
+  #notifications {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    max-width: 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 1000;
+  }
+  .notification {
+    background: rgba(0,0,0,0.8);
+    border: 1px solid #0078D7;
+    padding: 10px 15px;
+    border-radius: 5px;
+    color: white;
+    font-size: 14px;
+    box-shadow: 0 0 10px #0078D7;
+    animation: fadein 0.3s, fadeout 0.3s 4.7s;
+    opacity: 0;
+    animation-fill-mode: forwards;
+  }
+  @keyframes fadein {
+    to {opacity: 1;}
+  }
+  @keyframes fadeout {
+    to {opacity: 0;}
+  }
+
+  /* Tapety */
+  #wallpaperChooser {
+    position: fixed;
+    bottom: 50px;
+    right: 10px;
+    background: rgba(30,30,30,0.9);
+    padding: 10px;
+    border-radius: 5px;
+    user-select: none;
+  }
+  #wallpaperChooser label {
+    cursor: pointer;
+    margin-right: 10px;
+    border: 2px solid transparent;
+    border-radius: 5px;
+  }
+  #wallpaperChooser label.selected {
+    border-color: #0078D7;
+  }
+  #wallpaperChooser img {
+    width: 60px;
+    height: 40px;
+    object-fit: cover;
+    vertical-align: middle;
+  }
+</style>
+</head>
+<body>
+
+<!-- Pulpit -->
+<div id="desktop"></div>
+
+<!-- Pasek zadań -->
+<div id="taskbar">
+  <button id="startBtn">Start</button>
+  <div id="taskbar-windows"></div>
+  <div id="taskbar-clock"></div>
+</div>
+
+<!-- Menu Start -->
+<div id="startMenu">
+  <input type="search" id="searchApps" placeholder="Szukaj..." autocomplete="off" />
+  <div class="app-list" id="appList"></div>
+</div>
+
+<!-- Powiadomienia -->
+<div id="notifications"></div>
+
+<!-- Wybór tapety -->
+<div id="wallpaperChooser" title="Wybierz tapetę">
+  <label data-wallpaper="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80" class="selected">
+    <img src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=100&q=80" alt="Tapeta 1" />
+  </label>
+  <label data-wallpaper="https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=800&q=80">
+    <img src="https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=100&q=80" alt="Tapeta 2" />
+  </label>
+  <label data-wallpaper="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=800&q=80">
+    <img src="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=100&q=80" alt="Tapeta 3" />
+  </label>
+</div>
+
+<script>
+  // Ustawienia pulpitu i aplikacji
+  const desktop = document.getElementById('desktop');
+  const startBtn = document.getElementById('startBtn');
+  const startMenu = document.getElementById('startMenu');
+  const appListElem = document.getElementById('appList');
+  const searchApps = document.getElementById('searchApps');
+  const taskbarWindows = document.getElementById('taskbar-windows');
+  const taskbarClock = document.getElementById('taskbar-clock');
+  const notifications = document.getElementById('notifications');
+  const wallpaperChooser = document.getElementById('wallpaperChooser');
+
+  let windows = [];
+  let zIndexCounter = 10;
+
+  // Lista aplikacji - id, nazwa, ikona, funkcja generująca okno
+  const apps = [
+    {
+      id: 'notatnik',
+      name: 'Notatnik',
+      icon: 'https://img.icons8.com/ios-filled/50/ffffff/notepad.png',
+      createWindowContent: () => `
+        <textarea style="width:100%; height:100%; background:#222; color:#fff; border:none; resize:none; font-family: monospace; font-size: 14px;" placeholder="Pisanie notatek..."></textarea>
+      `
+    },
+    {
+      id: 'kalkulator',
+      name: 'Kalkulator',
+      icon: 'https://img.icons8.com/ios-filled/50/ffffff/calculator.png',
+      createWindowContent: () => `
+        <div style="display:flex; flex-direction: column; gap: 8px;">
+          <input id="calcInput" type="text" style="font-size:18px; padding:5px;" readonly value="0" />
+          <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:5px;">
+            ${['7','8','9','/','4','5','6','*','1','2','3','-','0','.','=','+'].map(v => 
+              `<button class="calc-btn" style="font-size:18px; padding:10px;">${v}</button>`).join('')}
+          </div>
+        </div>
+      `
+    },
+{
+  id: 'przegladarka',
+  name: 'Przeglądarka',
+  icon: 'https://img.icons8.com/ios-filled/50/ffffff/internet.png',
+  createWindowContent: () => `
+    <div style="display:flex; flex-direction: column; height: 100%;">
+      <div style="padding-bottom: 5px;">
+        <input id="browserUrl" type="text" placeholder="Wpisz adres URL, np. https://google.com" style="width: 100%; padding: 5px; font-size: 14px; border-radius: 4px; border: none;"/>
+      </div>
+      <iframe id="browserFrame" src="search.html" style="flex-grow: 1; width: 100%; border: none; border-radius: 4px;"></iframe>
+    </div>
+  `
+}
+
+  ];
+
+  // Tapety
+  const wallpapers = Array.from(wallpaperChooser.querySelectorAll('label')).map(label => label.dataset.wallpaper);
+  let currentWallpaper = localStorage.getItem('wallpaper') || wallpapers[0];
+
+  // Ustaw tapetę
+  function setWallpaper(url) {
+    desktop.style.backgroundImage = `url(${url})`;
+    currentWallpaper = url;
+    localStorage.setItem('wallpaper', url);
+
+    // Aktualizuj zaznaczenie w chooserze
+    wallpaperChooser.querySelectorAll('label').forEach(label => {
+      label.classList.toggle('selected', label.dataset.wallpaper === url);
+    });
+  }
+
+  // Stwórz ikonę na pulpicie
+  function createDesktopIcon(app) {
+    const icon = document.createElement('div');
+    icon.className = 'icon';
+    icon.style.top = '20px';  // domyślna pozycja, później można przeciągać
+    icon.style.left = (20 + apps.indexOf(app)*90) + 'px';
+    icon.dataset.appId = app.id;
+    icon.innerHTML = `<img src="${app.icon}" alt="${app.name}"><div>${app.name}</div>`;
+    desktop.appendChild(icon);
+
+    // Obsługa kliknięcia (dwuklik otwiera aplikację)
+    let clickCount = 0;
+    let clickTimer = null;
+    icon.addEventListener('click', () => {
+      clickCount++;
+      if (clickCount === 2) {
+        openApp(app.id);
+        clickCount = 0;
+        clearTimeout(clickTimer);
+      } else {
+        clickTimer = setTimeout(() => {
+          clickCount = 0;
+        }, 300);
+      }
+    });
+
+    // Przeciąganie ikon na pulpicie
+    dragElement(icon);
+
+    return icon;
+  }
+
+  // Otwórz okno aplikacji
+  function openApp(appId) {
+    const app = apps.find(a => a.id === appId);
+    if (!app) return;
+
+    // Sprawdź, czy okno już jest otwarte
+    let win = windows.find(w => w.appId === appId);
+    if (win) {
+      bringToFront(win.element);
+      if (win.element.classList.contains('minimized')) {
+        win.element.classList.remove('minimized');
+      }
+      return;
+    }
+
+    // Stwórz nowe okno
+    const winEl = document.createElement('div');
+    winEl.className = 'window';
+    winEl.style.zIndex = ++zIndexCounter;
+
+    // Pozycja losowa (później można zapisywać)
+    winEl.style.top = `${50 + windows.length * 30}px`;
+    winEl.style.left = `${50 + windows.length * 30}px`;
+
+    winEl.dataset.appId = appId;
+
+    // Header
+    const header = document.createElement('div');
+    header.className = 'window-header';
+
+    const title = document.createElement('div');
+    title.className = 'window-title';
+    title.textContent = app.name;
+
+    const buttons = document.createElement('div');
+    buttons.className = 'window-buttons';
+
+    const btnMin = document.createElement('button');
+    btnMin.title = 'Minimalizuj';
+    btnMin.textContent = '−';
+    btnMin.onclick = (e) => {
+      e.stopPropagation();
+      winEl.classList.add('minimized');
+      updateTaskbarButtons();
+    };
+
+    const btnMax = document.createElement('button');
+    btnMax.title = 'Maksymalizuj';
+    btnMax.textContent = '□';
+    btnMax.onclick = (e) => {
+      e.stopPropagation();
+      winEl.classList.toggle('maximized');
+    };
+
+    const btnClose = document.createElement('button');
+    btnClose.title = 'Zamknij';
+    btnClose.textContent = '×';
+    btnClose.onclick = (e) => {
+      e.stopPropagation();
+      removeWindow(winEl);
+    };
+
+    buttons.appendChild(btnMin);
+    buttons.appendChild(btnMax);
+    buttons.appendChild(btnClose);
+
+    header.appendChild(title);
+    header.appendChild(buttons);
+
+    // Zawartość
+    const content = document.createElement('div');
+    content.className = 'window-content';
+    content.innerHTML = app.createWindowContent();
+
+    winEl.appendChild(header);
+    winEl.appendChild(content);
+    document.body.appendChild(winEl);
+
+    // Dodaj do listy okien
+    windows.push({ appId, element: winEl });
+
+    // Drag
+    dragElement(winEl, header);
+
+    // Przynieś na front po kliknięciu
+    winEl.addEventListener('mousedown', () => bringToFront(winEl));
+
+    // Dla kalkulatora dodaj obsługę przycisków
+    if(appId === 'kalkulator'){
+      const calcInput = content.querySelector('#calcInput');
+      const buttons = content.querySelectorAll('.calc-btn');
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.textContent;
+          if(val === '='){
+            try {
+              calcInput.value = eval(calcInput.value).toString();
+            } catch {
+              calcInput.value = "Błąd";
+            }
+          } else if(val === 'C'){
+            calcInput.value = "0";
+          } else {
+            if(calcInput.value === "0" || calcInput.value === "Błąd"){
+              calcInput.value = val;
+            } else {
+              calcInput.value += val;
+            }
+          }
+        });
+      });
+    }
+
+    updateTaskbarButtons();
+  }
+
+  // Usuń okno
+  function removeWindow(winEl) {
+    windows = windows.filter(w => w.element !== winEl);
+    winEl.remove();
+    updateTaskbarButtons();
+  }
+
+  // Przynieś okno na front
+  function bringToFront(winEl) {
+    zIndexCounter++;
+    winEl.style.zIndex = zIndexCounter;
+    updateTaskbarButtons();
+  }
+
+  // Aktualizuj pasek zadań
+  function updateTaskbarButtons() {
+    taskbarWindows.innerHTML = '';
+    windows.forEach(w => {
+      const btn = document.createElement('div');
+      btn.className = 'taskbar-window-btn';
+      if(!w.element.classList.contains('minimized') && !w.element.classList.contains('maximized')){
+        btn.classList.add('active');
+      }
+      const app = apps.find(a => a.id === w.appId);
+      btn.innerHTML = `<img src="${app.icon}" alt="${app.name}"/> ${app.name}`;
+      btn.onclick = () => {
+        if(w.element.classList.contains('minimized')){
+          w.element.classList.remove('minimized');
+          bringToFront(w.element);
+        } else {
+          w.element.classList.toggle('minimized');
+        }
+      };
+      taskbarWindows.appendChild(btn);
+    });
+  }
+
+  // Dragowanie elementów
+  function dragElement(elmnt, dragHandle) {
+    dragHandle = dragHandle || elmnt;
+    let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+
+    dragHandle.style.cursor = "move";
+
+    dragHandle.onmousedown = dragMouseDown;
+
+    function dragMouseDown(e) {
+      if(elmnt.classList.contains('maximized')) return; // nie można przeciągać zmaksymalizowanego
+      e = e || window.event;
+      e.preventDefault();
+      pos3 = e.clientX;
+      pos4 = e.clientY;
+      document.onmouseup = closeDragElement;
+      document.onmousemove = elementDrag;
+    }
+
+    function elementDrag(e) {
+      e = e || window.event;
+      e.preventDefault();
+      pos1 = pos3 - e.clientX;
+      pos2 = pos4 - e.clientY;
+      pos3 = e.clientX;
+      pos4 = e.clientY;
+      let newTop = elmnt.offsetTop - pos2;
+      let newLeft = elmnt.offsetLeft - pos1;
+
+      // ograniczenia w oknie viewport
+      const maxTop = window.innerHeight - elmnt.offsetHeight - 40; // uwzględnia pasek zadań
+      const maxLeft = window.innerWidth - elmnt.offsetWidth;
+
+      if(newTop < 0) newTop = 0;
+      if(newLeft < 0) newLeft = 0;
+      if(newTop > maxTop) newTop = maxTop;
+      if(newLeft > maxLeft) newLeft = maxLeft;
+
+      elmnt.style.top = newTop + "px";
+      elmnt.style.left = newLeft + "px";
+    }
+
+    function closeDragElement() {
+      document.onmouseup = null;
+      document.onmousemove = null;
+    }
+  }
+
+  // Pokaz powiadomienie
+  function showNotification(text) {
+    const notif = document.createElement('div');
+    notif.className = 'notification';
+    notif.textContent = text;
+    notifications.appendChild(notif);
+
+    // Usunięcie po 5 sekundach
+    setTimeout(() => {
+      notif.style.animation = 'fadeout 0.3s forwards';
+      setTimeout(() => notif.remove(), 300);
+    }, 5000);
+  }
+
+  // Aktualizacja zegara na pasku zadań
+  function updateClock() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    taskbarClock.textContent = `${h}:${m}`;
+  }
+
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // Obsługa Start Menu
+  startBtn.addEventListener('click', () => {
+    startMenu.classList.toggle('show');
+    if(startMenu.classList.contains('show')) {
+      searchApps.focus();
+      renderAppList('');
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if(!startMenu.contains(e.target) && e.target !== startBtn) {
+      startMenu.classList.remove('show');
+    }
+  });
+
+  // Renderuj listę aplikacji w menu start
+  function renderAppList(filter) {
+    const f = filter.toLowerCase();
+    appListElem.innerHTML = '';
+    apps.filter(app => app.name.toLowerCase().includes(f)).forEach(app => {
+      const btn = document.createElement('button');
+      btn.textContent = app.name;
+      btn.onclick = () => {
+        openApp(app.id);
+        startMenu.classList.remove('show');
+      };
+      appListElem.appendChild(btn);
+    });
+  }
+
+  searchApps.addEventListener('input', e => {
+    renderAppList(e.target.value);
+  });
+
+  // Tapeta - wybór
+  wallpaperChooser.querySelectorAll('label').forEach(label => {
+    label.addEventListener('click', () => {
+      const url = label.dataset.wallpaper;
+      setWallpaper(url);
+    });
+  });
+
+  // Inicjalizacja tapety
+  setWallpaper(currentWallpaper);
+
+  // Inicjalizacja ikon na pulpicie
+  apps.forEach(createDesktopIcon);
+
+  // Przechowuj pozycje ikon na pulpicie
+  function saveIconPositions() {
+    const positions = {};
+    desktop.querySelectorAll('.icon').forEach(icon => {
+      positions[icon.dataset.appId] = {
+        left: icon.style.left,
+        top: icon.style.top
+      };
+    });
+    localStorage.setItem('iconPositions', JSON.stringify(positions));
+  }
+  function loadIconPositions() {
+    const positions = JSON.parse(localStorage.getItem('iconPositions') || '{}');
+    desktop.querySelectorAll('.icon').forEach(icon => {
+      const pos = positions[icon.dataset.appId];
+      if(pos){
+        icon.style.left = pos.left;
+        icon.style.top = pos.top;
+      }
+    });
+  }
+
+  // Zapisz pozycję ikon po przeciąganiu
+  function dragElement(elmnt) {
+    let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+
+    elmnt.style.position = "absolute";
+
+    elmnt.onmousedown = dragMouseDown;
+
+    function dragMouseDown(e) {
+      e = e || window.event;
+      if(e.button !== 0) return; // tylko lewy klik
+      e.preventDefault();
+      pos3 = e.clientX;
+      pos4 = e.clientY;
+      document.onmouseup = closeDragElement;
+      document.onmousemove = elementDrag;
+    }
+
+    function elementDrag(e) {
+      e = e || window.event;
+      e.preventDefault();
+      pos1 = pos3 - e.clientX;
+      pos2 = pos4 - e.clientY;
+      pos3 = e.clientX;
+      pos4 = e.clientY;
+      let newLeft = elmnt.offsetLeft - pos1;
+      let newTop = elmnt.offsetTop - pos2;
+
+      const maxLeft = window.innerWidth - elmnt.offsetWidth;
+      const maxTop = window.innerHeight - elmnt.offsetHeight - 40;
+
+      if(newLeft < 0) newLeft = 0;
+      if(newTop < 0) newTop = 0;
+      if(newLeft > maxLeft) newLeft = maxLeft;
+      if(newTop > maxTop) newTop = maxTop;
+
+      elmnt.style.left = newLeft + "px";
+      elmnt.style.top = newTop + "px";
+    }
+
+    function closeDragElement() {
+      document.onmouseup = null;
+      document.onmousemove = null;
+      saveIconPositions();
+    }
+  }
+
+  // Załaduj pozycje ikon przy starcie
+  loadIconPositions();
+
+</script>
+</body>
+</html>
